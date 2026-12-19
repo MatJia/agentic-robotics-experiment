@@ -1,30 +1,22 @@
-from pathlib import Path
+from g1_paths import G1_SCENE
 import mujoco
 import mujoco.viewer
 import time
 
-# 1. 查找机器人场景文件
-folder = Path(r"D:\Robotics\models\unitree_g1")
-scenes = list(folder.rglob("scene.xml"))
+# 加载机器人模型
+print("加载场景:", G1_SCENE)
+model = mujoco.MjModel.from_xml_path(str(G1_SCENE))
 
-if len(scenes) != 1:
-    raise RuntimeError(f"找到 {len(scenes)} 个 scene.xml，请检查模型目录")
-
-# 2. 加载机器人模型
-print("加载场景:", scenes[0])
-model = mujoco.MjModel.from_xml_path(str(scenes[0]))
-
-# 3. 创建仿真数据
+# 创建仿真数据
 data = mujoco.MjData(model)
 
-# 4. 读取机器人参数
+# 读取机器人参数
 print("控制输入数 nu:", model.nu)
 print("系统自由度 nv:", model.nv)
 print("位置参数维度 nq:", model.nq)
 
 import math
 import time
-
 
 # 定义机器人技能：挥手
 def wave_hand(t):
@@ -73,8 +65,7 @@ with mujoco.viewer.launch_passive(model, data) as viewer:
 
         # 自动结束
         if data.time >= 8:
-            print("挥手指令已结束，3秒后关闭窗口")
-            time.sleep(3)
+            time.sleep(1)
             break
 
         # 控制仿真速度
