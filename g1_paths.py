@@ -3,7 +3,7 @@ from pathlib import Path
 PROJECT_DIR = Path(__file__).resolve().parent
 MODELS_DIR = PROJECT_DIR.parent / "models"
 G1_MODEL_DIR = MODELS_DIR / "unitree_g1"
-G1_SCENE = G1_MODEL_DIR / "scene.xml"
+G1_SCENE = G1_MODEL_DIR / "scene_with_hands.xml"
 
 if __name__ == "__main__":
     print("项目目录:", PROJECT_DIR)

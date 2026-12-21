@@ -2,6 +2,7 @@ import time
 import mujoco
 import mujoco.viewer
 from g1_paths import G1_SCENE
+import numpy as np
 
 # 读取可编辑的 G1 场景
 spec = mujoco.MjSpec.from_file(str(G1_SCENE))
@@ -45,7 +46,24 @@ model = spec.compile()
 data = mujoco.MjData(model)
 mujoco.mj_forward(model, data)
 
+# 获取右腕和方块的世界坐标
+wrist_pos = data.body("right_wrist_yaw_link").xpos.copy()
+cube_pos = data.geom("cube").xpos.copy()
+
+print("右腕坐标:", wrist_pos)
+print("方块坐标:", cube_pos)
+
+# 计算位移向量
+delta = cube_pos - wrist_pos
+
+# 计算欧几里得距离
+distance = np.sqrt(np.sum(delta ** 2))
+
+print("位移向量:", delta)
+print("直线距离:", distance)
 print("方块中心 (m):", data.geom("cube").xpos)
+
+shoulder = data.joint("right_shoulder_pitch_joint")
 
 # 显示场景
 with mujoco.viewer.launch_passive(model, data) as viewer:
@@ -56,6 +74,49 @@ with mujoco.viewer.launch_passive(model, data) as viewer:
         viewer.cam.azimuth = 125
         viewer.cam.elevation = -18
 
-    while viewer.is_running():
+    min_distance = float("inf")
+    best_angle = None
+
+    # 让右肩从 0 rad 逐渐旋转到 -0.5 rad
+    for i, angle in enumerate(np.linspace(0, -0.5, 101)):
+
+        if not viewer.is_running():
+            break
+
+        with viewer.lock():
+            # 设置关节角度
+            shoulder.qpos[0] = angle
+
+            # 重新计算正向运动学
+            mujoco.mj_forward(model, data)
+
+            # 获取最新右腕坐标
+            wrist_pos = data.body("right_wrist_yaw_link").xpos.copy()
+
+            # 计算距离
+            delta = cube_pos - wrist_pos
+            distance = np.linalg.norm(delta)
+
+        if distance < min_distance:
+            min_distance = distance
+            best_angle = angle
+
+        # 每隔20步输出一次
+        if i % 20 == 0:
+            print(f"肩角: {angle:.2f} rad | 距离: {distance * 100:.2f} cm")
+
         viewer.sync()
         time.sleep(0.02)
+
+    print("最优角度:", best_angle)
+    print("最短距离:", min_distance)
+
+    # 回到搜索得到的最优姿态
+    if viewer.is_running() and best_angle is not None:
+        with viewer.lock():
+            shoulder.qpos[0] = best_angle
+            mujoco.mj_forward(model, data)
+
+        viewer.sync()
+
+    time.sleep(3)
